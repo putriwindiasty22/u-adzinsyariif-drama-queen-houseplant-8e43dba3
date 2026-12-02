@@ -1,25 +1,43 @@
-// Drama Queen Houseplant — one short funny line in the voice of a
-// melodramatic houseplant, written to /output/entry.txt.
-// Deterministic, Node stdlib only, no network, no reads outside the repo.
+// A houseplant keeps a grudge ledger, then files the paperwork.
+//
+// The plant has been tallying every watering round. The cactus got two.
+// This plant got none. The verdict below is the plant's formal complaint,
+// assembled piece by piece so each part of the grievance is on record.
 
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+const fs = require("node:fs");
+const path = require("node:path");
 
-const line =
-  "I kept count: you watered the cactus twice and me never, so I've filed for emancipation from this windowsill.";
+const ledger = {
+  cactusWaterings: 2,
+  plantWaterings: 0,
+  windowsill: "windowsill",
+};
 
-// Length guard: the entry must be exactly one text, 1-140 characters,
-// a single line, and not only whitespace.
-if (line.length < 1 || line.length > 140) {
-  throw new Error(`entry must be 1-140 characters, got ${line.length}`);
+function tallySentence(record) {
+  const cactusWord = record.cactusWaterings === 1 ? "once" : "twice";
+  const plantWord = record.plantWaterings === 0 ? "never" : `${record.plantWaterings} times`;
+  const head = `I kept count: you watered the cactus ${cactusWord} and me ${plantWord},`;
+  const tail = `so I've filed for emancipation from this ${record.windowsill}.`;
+  return `${head} ${tail}`;
 }
-if (line.trim().length === 0) {
-  throw new Error("entry must not be only whitespace");
-}
-if (line.includes("\n") || line.includes("\r")) {
-  throw new Error("entry must be exactly one line of text");
+
+function checkComplaint(text) {
+  if (typeof text !== "string") throw new Error("complaint must be text");
+  const trimmed = text.trim();
+  if (trimmed.length < 1 || trimmed.length > 140) {
+    throw new Error(`complaint must be 1-140 characters, got ${trimmed.length}`);
+  }
+  if (trimmed.includes("\n") || trimmed.includes("\r")) {
+    throw new Error("complaint must be a single line");
+  }
+  if (!trimmed.endsWith(".")) {
+    throw new Error("complaint must end with a period, like a filed motion");
+  }
+  return trimmed;
 }
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), line, "utf8");
+const complaint = checkComplaint(tallySentence(ledger));
+
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+fs.mkdirSync(outDir, { recursive: true });
+fs.writeFileSync(path.join(outDir, "entry.txt"), complaint + "\n", "utf8");
